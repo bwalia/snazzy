@@ -22,6 +22,24 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <link rel="stylesheet" href="../assets/site.css">
+<script type="application/json" id="post-meta">
+{
+  "title": "Let the AI agent run your presentation",
+  "date": "2026-10-09",
+  "categories": [
+    "AI agent",
+    "Presenting"
+  ],
+  "tags": [
+    "voice mode",
+    "recording",
+    "going live",
+    "tours"
+  ],
+  "summary": "Snazzy Pro's built-in AI agent changes slides, runs the recording and your live class, by chat or by voice, and asks before anything goes public. Two real examples."
+}
+</script>
+<link rel="stylesheet" href="../assets/blog-sidebar.css" data-blog-sidebar>
 </head>
 <body>
 <header class="nav"><div class="wrap">
@@ -30,16 +48,18 @@
   <a class="btn small primary" href="../download.html">Download</a>
   <button class="burger" type="button" aria-label="Menu" aria-expanded="false"><span></span></button>
 </div></header>
+<div class="bs-layout" data-blog-layout>
 <main class="doc">
   <p class="eyebrow"><a href="./">Blog</a></p>
   <h1>Let the AI agent run your presentation</h1>
   <p class="updated">9 October 2026</p>
+<!-- blog-toc-mobile:start --><details class="bs-toc-mobile"><summary>On this page</summary><nav aria-label="On this page (summary)"><ul class="bs-toc-list"><li class="bs-toc-h2"><a href="#example-1-a-sales-demo-recorded-hands-free">Example 1: a sales demo, recorded hands-free</a></li><li class="bs-toc-h2"><a href="#example-2-a-teacher-runs-a-live-lesson-from-the-chat">Example 2: a teacher runs a live lesson from the chat</a></li><li class="bs-toc-h2"><a href="#what-the-agent-can-do">What the agent can do</a></li><li class="bs-toc-h2"><a href="#you-stay-in-charge">You stay in charge</a></li><li class="bs-toc-h2"><a href="#setting-up-voice-mode">Setting up Voice Mode</a></li><li class="bs-toc-h2"><a href="#tips">Tips</a></li><li class="bs-toc-h2"><a href="#for-developers">For developers</a></li></ul></nav></details><!-- blog-toc-mobile:end -->
 
   <p class="lede-doc">Snazzy Pro's assistant isn't only for writing slides. It's an agent with its hands on the same controls you use: it changes slides, starts and stops the recording, runs the prompter, and opens and runs your live class. You can type to it, or talk to it hands-free while you present.</p>
 
   <div class="summary"><p><strong>In short:</strong> ask in the chat, or press <strong>⌥⌘V</strong> for Voice Mode and say “next slide”, “start recording” or anything else. It answers out loud with your Mac's own voices and mutes your mic while it speaks, so its voice never ends up in your video. Going live, streaming and anything that can't be undone wait for your OK on screen.</p></div>
 
-  <h2>Example 1: a sales demo, recorded hands-free</h2>
+  <h2 id="example-1-a-sales-demo-recorded-hands-free">Example 1: a sales demo, recorded hands-free</h2>
   <p>Priya records a short pitch for a prospect. She opens her deck, turns on Voice Mode, and never touches the keyboard:</p>
   <ol>
     <li>“<strong>Go to the first slide.</strong>” Then “<strong>Start recording.</strong>” After a short countdown, it's recording.</li>
@@ -53,7 +73,7 @@
     <figcaption class="muted">Recorded from the real app, real time, with a local model on the Mac. Turn the sound on to hear the agent.</figcaption>
   </figure>
 
-  <h2>Example 2: a teacher runs a live lesson from the chat</h2>
+  <h2 id="example-2-a-teacher-runs-a-live-lesson-from-the-chat">Example 2: a teacher runs a live lesson from the chat</h2>
   <p>Mr Okafor wants his class to brainstorm saving energy. He types, one request at a time:</p>
   <ol>
     <li>“<strong>Start a live room for my class to brainstorm ‘How could our school use less energy?’</strong>” A sheet asks him to confirm what's shared; he clicks Start. Students join from the QR code in their browsers.</li>
@@ -66,7 +86,7 @@
     <figcaption class="muted">Recorded from the real app, real time, with a local model. You can see the confirmation before the room opens.</figcaption>
   </figure>
 
-  <h2>What the agent can do</h2>
+  <h2 id="what-the-agent-can-do">What the agent can do</h2>
   <ul>
     <li><strong>Slides:</strong> next, previous, go to any slide, open the Present window; write and fix the deck itself.</li>
     <li><strong>Recording:</strong> start, pause, resume and stop; pick the camera, mic and layout; re-make a recording with a new layout.</li>
@@ -76,7 +96,7 @@
     <li><strong>Setup:</strong> presets, settings and which AI model does what.</li>
   </ul>
 
-  <h2>You stay in charge</h2>
+  <h2 id="you-stay-in-charge">You stay in charge</h2>
   <ul>
     <li><strong>It works alongside you.</strong> Every control is still a button. Click whenever you like; the agent sees the change.</li>
     <li><strong>It asks first.</strong> Opening a live room, going live online, deleting files and other things that can't be undone show a sheet on the window, and Voice Mode says “I need your OK on screen first.” The same goes for outside AI agents connected over MCP.</li>
@@ -84,7 +104,7 @@
     <li><strong>It doesn't need the cloud.</strong> Use Apple's on-device model or Ollama on your Mac, and nothing leaves it. Voice commands like “next slide” and “start recording” work even with no AI set up.</li>
   </ul>
 
-  <h2>Setting up Voice Mode</h2>
+  <h2 id="setting-up-voice-mode">Setting up Voice Mode</h2>
   <ol>
     <li>Press <strong>⌥⌘V</strong>, or click the waveform button next to the mic in the chat. The first time, allow the microphone and speech recognition. Speech is recognised on your Mac when your language supports it.</li>
     <li>Say a command or ask anything. A bar above the chat box shows what it heard, and when it's thinking or speaking. <strong>Stop Talking</strong> cuts a long answer short.</li>
@@ -92,23 +112,26 @@
   </ol>
   <p>Commands that run instantly: “next slide”, “previous slide”, “go to slide 4”, “start recording”, “pause”, “resume”, “stop recording”, “start the prompter”, “stop listening”.</p>
 
-  <h2>Tips</h2>
+  <h2 id="tips">Tips</h2>
   <ul>
     <li><strong>Using a local model?</strong> Ask for one thing at a time, as in the classroom example. Smaller models are much more reliable that way.</li>
     <li><strong>Want the agent's voice in the video?</strong> It's left out on purpose. If you want narration, put a script on the <a href="camera-prompter.html">Camera Prompter</a> and read it yourself.</li>
     <li><strong>Prefer reading on screen?</strong> The chat text size is in Settings › Chat, or press ⌘+ and ⌘− in the chat.</li>
   </ul>
 
-  <h2>For developers</h2>
+  <h2 id="for-developers">For developers</h2>
   <p>Everything the agent can do is also an MCP tool. Turn on Snazzy Pro's MCP server in <strong>Settings › MCP</strong> (it only listens on your Mac, with a token) and Claude Code, Cursor or your own scripts can drive the same slides, recording and live room. The Claude Code plugin is in the <a href="https://github.com/bwalia/snazzy/tree/main/integrations">integrations folder</a>. Read-only tools are marked as such, and anything that can't be undone still waits for the person at the Mac to approve it.</p>
 
   <p class="cta-doc"><a class="btn primary" href="../download.html">Download for Mac</a> <a class="btn secondary" href="../tours.html">See all tours</a></p>
 </main>
+<!-- blog-sidebar:start --><aside class="bs-sidebar" aria-label="Blog sidebar"><nav class="bs-section bs-toc" aria-label="On this page"><h2 class="bs-heading">On this page</h2><ul class="bs-toc-list"><li class="bs-toc-h2"><a href="#example-1-a-sales-demo-recorded-hands-free">Example 1: a sales demo, recorded hands-free</a></li><li class="bs-toc-h2"><a href="#example-2-a-teacher-runs-a-live-lesson-from-the-chat">Example 2: a teacher runs a live lesson from the chat</a></li><li class="bs-toc-h2"><a href="#what-the-agent-can-do">What the agent can do</a></li><li class="bs-toc-h2"><a href="#you-stay-in-charge">You stay in charge</a></li><li class="bs-toc-h2"><a href="#setting-up-voice-mode">Setting up Voice Mode</a></li><li class="bs-toc-h2"><a href="#tips">Tips</a></li><li class="bs-toc-h2"><a href="#for-developers">For developers</a></li></ul></nav><nav class="bs-section bs-archive" aria-label="Blog archive"><h2 class="bs-heading">Blog archive</h2><ul class="bs-now" data-bs-now data-archive="archive/" data-dir-index="1" hidden></ul><script type="application/json" class="bs-counts">{"weeks":{"2026-10-12":3,"2026-10-05":7},"months":{"2026-10":10}}</script><ul class="bs-years"><li class="bs-year"><div class="bs-row"><button type="button" class="bs-toggle" aria-expanded="true" aria-controls="bs-year-2026"><span class="bs-sr">Show months in 2026</span></button><a href="archive/2026/">2026</a><span class="bs-count" aria-label="10 posts">10</span></div><ul class="bs-months" id="bs-year-2026"><li class="is-current"><a href="archive/2026/10/" aria-current="true">October 2026</a><span class="bs-count" aria-label="10 posts">10</span></li></ul></li></ul></nav><nav class="bs-section bs-weeks" aria-label="Recent weeks"><h2 class="bs-heading">Recent weeks</h2><ul><li><a href="archive/week/2026-10-12/">Week of 12 Oct 2026</a><span class="bs-count" aria-label="3 posts">3</span></li><li><a href="archive/week/2026-10-05/">Week of 5 Oct 2026</a><span class="bs-count" aria-label="7 posts">7</span></li></ul></nav><div class="bs-section bs-full"><a class="bs-full-link" href="archive/">View full archive <span aria-hidden="true">→</span></a></div><nav class="bs-section bs-related" aria-label="Related links"><h2 class="bs-heading">Related</h2><ul><li><a href="camera-prompter.html">Read your script while looking at the camera</a><time datetime="2026-10-08">8 Oct 2026</time></li><li><a href="apple-watch-remote.html">Run your talk from your wrist: the Snazzy Pro Apple Watch remote</a><time datetime="2026-10-08">8 Oct 2026</time></li><li><a href="ai-interviews.html">Fair first-round interviews, offline or online</a><time datetime="2026-10-14">14 Oct 2026</time></li><li><a href="live-classroom.html">A live lesson where students only need a browser</a><time datetime="2026-10-08">8 Oct 2026</time></li><li><a href="go-live-youtube.html">How to go live on YouTube from your Mac</a><time datetime="2026-10-08">8 Oct 2026</time></li><li class="bs-related-page"><a href="../tours.html">Tours: watch Snazzy Pro at work</a></li><li class="bs-related-page"><a href="../#live">Live classroom and streaming</a></li><li class="bs-related-page"><a href="../#agent">The AI agent</a></li></ul></nav></aside><!-- blog-sidebar:end -->
+</div><!-- /blog-layout -->
 <footer><div class="wrap">
   <img src="../assets/lockup-on-dark.svg" alt="Snazzy Pro" width="100" height="26">
   <span>© 2026 Snazzy Pro</span>
   <nav aria-label="Footer"><a href="../">Home</a><a href="../download.html">Download</a><a href="../tours.html">Tours</a><a href="./">Blog</a><a href="../privacy.html">Privacy</a><a href="../terms.html">Terms</a><a href="../support.html">Support</a><a href="https://github.com/bwalia/snazzy">GitHub</a></nav>
 </div></footer>
 <script src="../assets/nav.js" defer></script>
+<script src="../assets/blog-sidebar.js" defer data-blog-sidebar></script>
 </body>
 </html>
