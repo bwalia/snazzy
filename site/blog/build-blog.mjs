@@ -29,6 +29,8 @@ const SITE = {
   css: '/assets/blog-sidebar.css',
   js: '/assets/blog-sidebar.js',
   pageSize: 10,
+  // Words in every title (the brand): never a reason to call two posts related.
+  ignoreWords: ['snazzy', 'pro'],
   // Post container that becomes the left column; the mobile TOC goes after the date line.
   article: { start: '<main class="doc">', end: '</main>', mobileTocAfter: /<p class="updated">[\s\S]*?<\/p>/, tocExcludeClass: null },
   // Archive pages reuse blog/index.html's head, header and footer around their own <main>.
@@ -135,17 +137,26 @@ export function allWeeks(posts) {
 }
 export const recentWeeks = (posts, n = 4) => allWeeks(posts).slice(0, n);
 
-const tokens = (s) => new Set(String(s).toLowerCase().split(/[^a-z0-9]+/).filter((t) => t.length > 2 && !STOP.has(t)));
+/** Light stem so "interviews" / "interviewing" / "interview" match. */
+const stem = (t) => (t.length > 5 && t.endsWith('ing') ? t.slice(0, -3) : t.length > 3 && t.endsWith('s') && !t.endsWith('ss') ? t.slice(0, -1) : t);
+const IGNORE = new Set((SITE.ignoreWords || []).map((w) => w.toLowerCase()));
+export const tokens = (s) => new Set(String(s).toLowerCase().split(/[^a-z0-9]+/)
+  .filter((t) => t.length > 2 && !STOP.has(t) && !IGNORE.has(t)).map(stem));
 const labelsOf = (p) => new Set([...p.categories, ...p.tags].map((t) => t.toLowerCase()));
 
-/** Score other posts: shared categories/tags x3, shared title/keyword tokens x1, recency breaks ties. */
+/**
+ * Score other posts: shared categories/tags x3, shared title/keyword words x1 (stemmed,
+ * brand words ignored), recency breaks ties. Score 0 is dropped (never pad with unrelated
+ * posts); the current post is excluded.
+ */
 export function relatedPosts(current, posts, n = 5) {
   const cl = labelsOf(current);
-  const ct = tokens(`${current.title} ${(current.keywords || []).join(' ')}`);
+  const words = (p) => tokens(`${p.title} ${(p.keywords || []).join(' ')}`);
+  const ct = words(current);
   return posts.filter((p) => p.slug !== current.slug).map((p) => {
     let score = 0;
     for (const l of labelsOf(p)) if (cl.has(l)) score += 3;
-    for (const t of tokens(`${p.title} ${(p.keywords || []).join(' ')}`)) if (ct.has(t)) score += 1;
+    for (const t of words(p)) if (ct.has(t)) score += 1;
     return { post: p, score };
   }).filter((r) => r.score > 0)
     .sort((a, b) => b.score - a.score || (a.post.date < b.post.date ? 1 : a.post.date > b.post.date ? -1 : 0))
