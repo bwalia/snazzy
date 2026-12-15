@@ -1,0 +1,116 @@
+{
+  "blog": "/blog/",
+  "archive": "/blog/archive/",
+  "posts": [
+    {
+      "slug": "ai-interviews",
+      "file": "ai-interviews.html",
+      "title": "Fair first-round interviews, offline or online",
+      "date": "2026-10-14",
+      "categories": [],
+      "tags": [],
+      "summary": "Snazzy Interview runs structured first-round interviews at your Mac or by a link: the same questions for every candidate, evidence in their own words, the camera only by choice, and a person deciding. With tours.",
+      "url": "/blog/ai-interviews.html",
+      "headings": 6
+    },
+    {
+      "slug": "interview-prep-kits",
+      "file": "interview-prep-kits.html",
+      "title": "Free interview prep kits: learn by doing, practise with your own AI",
+      "date": "2026-10-14",
+      "categories": [],
+      "tags": [],
+      "summary": "Study the topics with official resources, do hands-on exercises and record a walkthrough of each, then practise the interview with your own AI model and get coaching on every skill.",
+      "url": "/blog/interview-prep-kits.html",
+      "headings": 5
+    },
+    {
+      "slug": "interviewing-engineers",
+      "file": "interviewing-engineers.html",
+      "title": "Interviewing engineers: CDN, DevOps, Forward Deployed and AI MLOps roles",
+      "date": "2026-10-14",
+      "categories": [],
+      "tags": [],
+      "summary": "Four sample roles for technical hiring, each shown in a real Auto Interview with the camera on: the deck follows the questions, then the recruiter reviews the evidence and the recording.",
+      "url": "/blog/interviewing-engineers.html",
+      "headings": 5
+    },
+    {
+      "slug": "ai-agent-runs-your-presentation",
+      "file": "ai-agent-runs-your-presentation.html",
+      "title": "Let the AI agent run your presentation",
+      "date": "2026-10-09",
+      "categories": [],
+      "tags": [],
+      "summary": "Snazzy Pro's built-in agent changes slides, runs the recording and your live class, by chat or by voice, and asks before anything goes public. Two real examples, with tours.",
+      "url": "/blog/ai-agent-runs-your-presentation.html",
+      "headings": 7
+    },
+    {
+      "slug": "live-classroom",
+      "file": "live-classroom.html",
+      "title": "A live lesson where students only need a browser",
+      "date": "2026-10-08",
+      "categories": [],
+      "tags": [],
+      "summary": "Snazzy Pro's live room streams your slides and camera to your class over Wi-Fi, with a brainstorm board the assistant can turn into a deck. Students don't install anything.",
+      "url": "/blog/live-classroom.html",
+      "headings": 3
+    },
+    {
+      "slug": "go-live-youtube",
+      "file": "go-live-youtube.html",
+      "title": "How to go live on YouTube from your Mac",
+      "date": "2026-10-08",
+      "categories": [],
+      "tags": [],
+      "summary": "Stream your slides, screen and camera to YouTube with Snazzy Pro: stream key, settings, upload speed and privacy, step by step.",
+      "url": "/blog/go-live-youtube.html",
+      "headings": 6
+    },
+    {
+      "slug": "camera-prompter",
+      "file": "camera-prompter.html",
+      "title": "Read your script while looking at the camera",
+      "date": "2026-10-08",
+      "categories": [],
+      "tags": [],
+      "summary": "The Camera Prompter puts your notes or a script right under your Mac's camera, scrolls at your speaking speed and never shows up in the video. How to set it up, and tips for sounding natural.",
+      "url": "/blog/camera-prompter.html",
+      "headings": 5
+    },
+    {
+      "slug": "apple-watch-remote",
+      "file": "apple-watch-remote.html",
+      "title": "Run your talk from your wrist: the Snazzy Pro Apple Watch remote",
+      "date": "2026-10-08",
+      "categories": [],
+      "tags": [],
+      "summary": "Start, pause and stop recording and change slides on your Mac from your Apple Watch, with a running timer and a tap on the wrist when recording starts or stops.",
+      "url": "/blog/apple-watch-remote.html",
+      "headings": 4
+    },
+    {
+      "slug": "mac-and-ipad",
+      "file": "mac-and-ipad.html",
+      "title": "Snazzy Pro on Mac and iPad: what works where",
+      "date": "2026-10-08",
+      "categories": [],
+      "tags": [],
+      "summary": "Which Snazzy Pro features work on the Mac today, what the iPad app does now, and what's coming to iPad as a full standalone app.",
+      "url": "/blog/mac-and-ipad.html",
+      "headings": 4
+    },
+    {
+      "slug": "where-to-go-live",
+      "file": "where-to-go-live.html",
+      "title": "Where to go live: YouTube, LinkedIn, Twitch or a private room",
+      "date": "2026-10-08",
+      "categories": [],
+      "tags": [],
+      "summary": "The right place to stream depends on who's watching. A quick guide for teachers, trainers, developers and businesses, and how Snazzy Pro handles each.",
+      "url": "/blog/where-to-go-live.html",
+      "headings": 4
+    }
+  ]
+}
