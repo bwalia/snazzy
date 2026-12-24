@@ -27,9 +27,37 @@ public struct CRMConnectionStore: Sendable {
         try secrets.setSecret(String(decoding: try encoder.encode(connection), as: UTF8.self), for: Self.account)
     }
 
-    /// Forgets the key on this Mac. (It keeps working on the server until it is
-    /// removed in WSL CRM: Settings → Connected apps, or runs out.)
+    /// Forgets the key on this Mac only (see `disconnect` to stop it in WSL CRM too).
     public func delete() throws {
         try secrets.deleteSecret(for: Self.account)
+    }
+
+    public enum Disconnected: Equatable, Sendable {
+        /// WSL CRM stopped the key and this Mac forgot it.
+        case stopped
+        /// WSL CRM no longer knew the key (removed there, or run out); this Mac forgot it.
+        case alreadyStopped
+        /// This Mac forgot the key, but WSL CRM couldn't be told: the words say what to do.
+        case forgottenHereOnly(String)
+    }
+
+    /// Disconnect: asks WSL CRM to stop this Mac's key, then forgets it here
+    /// whatever the answer (no internet, the key already gone). Throws only if
+    /// the Keychain can't forget it.
+    public func disconnect(session: URLSession = .shared) async throws -> Disconnected {
+        guard let connection = try load() else {
+            try delete()
+            return .alreadyStopped
+        }
+        var outcome = Disconnected.stopped
+        do {
+            try await CRMClient(connection: connection, session: session).disconnect()
+        } catch let error as CRMError where error.kind == .signedOut {
+            outcome = .alreadyStopped
+        } catch {
+            outcome = .forgottenHereOnly("Snazzy Pro forgot the key on this Mac, but WSL CRM couldn't be told to stop it. To stop it there too, remove “Snazzy Pro” in WSL CRM: Settings → Connected apps.")
+        }
+        try delete()
+        return outcome
     }
 }

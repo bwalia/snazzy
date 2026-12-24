@@ -298,6 +298,47 @@ private func meetingJSON() -> [String: Any] { [
         #expect(try secrets.secret(for: "wslcrm.connection") == nil)
     }
 
+    @Test func disconnectStopsTheKeyInWSLCRMThenForgetsIt() async throws {
+        let secrets = InMemorySecretStore()
+        let store = CRMConnectionStore(secrets: secrets)
+        try store.save(connection("bye.test"))
+        let session = CRMStub.session(host: "bye.test") { r, _ in
+            #expect(r.httpMethod == "DELETE")
+            #expect(r.url?.path == "/api/v2/me/app-link")
+            #expect(r.value(forHTTPHeaderField: "Authorization") == "Bearer opsk_test_token")
+            #expect(r.value(forHTTPHeaderField: "X-Namespace-Id") == workspaceID)
+            return (200, json(["success": true, "data": ["disconnected": true]]))
+        }
+        #expect(try await store.disconnect(session: session) == .stopped)
+        #expect(try store.load() == nil)
+    }
+
+    @Test func disconnectForgetsTheKeyEvenWhenWSLCRMCantBeTold() async throws {
+        // The key was already removed in WSL CRM (or ran out).
+        let gone = CRMConnectionStore(secrets: InMemorySecretStore())
+        try gone.save(connection("gone.test"))
+        let refused = CRMStub.session(host: "gone.test") { _, _ in (401, json(["success": false, "error": "Invalid API key"])) }
+        #expect(try await gone.disconnect(session: refused) == .alreadyStopped)
+        #expect(try gone.load() == nil)
+
+        // No internet, or WSL CRM failing: forgotten here, with words on what to do.
+        for (host, session) in [("offline.test", CRMStub.session(host: "unrelated.test") { _, _ in (200, Data()) }),
+                                ("broken.test", CRMStub.session(host: "broken.test") { _, _ in (500, Data()) })] {
+            let store = CRMConnectionStore(secrets: InMemorySecretStore())
+            try store.save(connection(host))
+            guard case .forgottenHereOnly(let words) = try await store.disconnect(session: session) else {
+                Issue.record("expected forgottenHereOnly for \(host)")
+                continue
+            }
+            #expect(words.contains("Settings → Connected apps"))
+            #expect(!words.contains("500"))
+            #expect(try store.load() == nil)
+        }
+
+        // Nothing saved: nothing to tell WSL CRM.
+        #expect(try await CRMConnectionStore(secrets: InMemorySecretStore()).disconnect() == .alreadyStopped)
+    }
+
     @Test func anUnreadableItemIsNoConnection() throws {
         let store = CRMConnectionStore(secrets: InMemorySecretStore(["wslcrm.connection": "{not json"]))
         #expect(try store.load() == nil)
@@ -315,30 +356,34 @@ private func meetingJSON() -> [String: Any] { [
 @Suite struct MeetingNotesTests {
     @Test func theSummaryIsCappedAtFourThousand() {
         let words = Array(repeating: "budget", count: 1_000).joined(separator: " ")  // 6,999 characters
-        let capped = MeetingNotes.cap(words, bytes: MeetingNotes.summaryLimit)
-        #expect(capped.utf8.count <= 4_000)
-        #expect(capped.count <= 4_000)
+        let capped = MeetingNotes.cap(words, characters: MeetingNotes.summaryLimit)
+        #expect(MeetingNotes.length(capped) <= 4_000)
+        #expect(MeetingNotes.length(capped) > 3_900)
         #expect(capped.hasSuffix("budget…"))  // cut at a word
-        #expect(MeetingNotes.cap("Short.", bytes: 4_000) == "Short.")
+        #expect(MeetingNotes.cap("Short.", characters: 4_000) == "Short.")
     }
 
-    @Test func theCapCountsWhatTheServerCounts() {
-        // "£" is two bytes: 3,000 of them are 6,000 bytes but 3,000 characters.
+    @Test func theCapCountsCharactersAsTheServerDoes() {
+        // "£" is one character (two bytes): 3,000 of them fit.
         let pounds = String(repeating: "£", count: 3_000)
-        let capped = MeetingNotes.cap(pounds, bytes: 4_000)
-        #expect(capped.utf8.count <= 4_000)
-        #expect(capped.hasSuffix("…"))
-        let emoji = String(repeating: "👍🏽", count: 600)
-        #expect(MeetingNotes.cap(emoji, bytes: 500).utf8.count <= 500)
+        #expect(MeetingNotes.cap(pounds, characters: 4_000) == pounds)
+        let more = MeetingNotes.cap(String(repeating: "£", count: 5_000), characters: 4_000)
+        #expect(MeetingNotes.length(more) == 4_000)
+        #expect(more.hasSuffix("…"))
+        // An emoji with a skin tone is two to the server; the cut never splits one.
+        #expect(MeetingNotes.length("👍🏽") == 2)
+        let emoji = MeetingNotes.cap(String(repeating: "👍🏽", count: 600), characters: 500)
+        #expect(MeetingNotes.length(emoji) <= 500)
+        #expect(emoji.dropLast().allSatisfy { $0 == "👍🏽" })
     }
 
     @Test func theBodyStaysWithinEveryLimit() {
         let notes = MeetingNotes(summary: String(repeating: "a", count: 5_000), nextStep: String(repeating: "b ", count: 400),
                                  transcript: String(repeating: "c", count: 250_000), durationSeconds: 100_000)
         let body = notes.body()
-        #expect((body["summary"] as? String)?.utf8.count ?? 0 <= 4_000)
-        #expect((body["next_step"] as? String)?.utf8.count ?? 0 <= 500)
-        #expect((body["transcript"] as? String)?.utf8.count ?? 0 <= 200_000)
+        #expect(MeetingNotes.length(body["summary"] as? String ?? "") == 4_000)
+        #expect(MeetingNotes.length(body["next_step"] as? String ?? "") <= 500)
+        #expect(MeetingNotes.length(body["transcript"] as? String ?? "") == 200_000)
         #expect(body["duration_seconds"] as? Int == 86_400)
         #expect(body["source"] as? String == "snazzy")
         #expect(MeetingNotes(summary: "S").body().keys.sorted() == ["source", "summary"])
@@ -387,8 +432,8 @@ private func meetingJSON() -> [String: Any] { [
 
     @Test func theDraftIsCappedEvenWhenTheModelRambles() {
         let n = MeetingNotes.parse("Summary: " + String(repeating: "word ", count: 2_000) + "\nNext step: " + String(repeating: "x", count: 900))
-        #expect(n.summary.utf8.count <= 4_000)
-        #expect(n.nextStep.utf8.count <= 500)
+        #expect(MeetingNotes.length(n.summary) <= 4_000)
+        #expect(MeetingNotes.length(n.nextStep) <= 500)
     }
 
     @Test func thePromptFitsTheModel() {

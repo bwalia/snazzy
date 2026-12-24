@@ -73,8 +73,18 @@ final class CRMController {
         return c
     }
 
-    /// Forgets the key on this Mac.
-    func disconnect() throws {
+    /// Stops this Mac's key in WSL CRM, then forgets it here (even when WSL
+    /// CRM can't be reached). The outcome says whether WSL CRM was told.
+    @discardableResult
+    func disconnect() async throws -> CRMConnectionStore.Disconnected {
+        let outcome = try await store.disconnect(session: session)
+        connection = nil
+        if case .forgottenHereOnly = outcome { Log.app.info("WSL CRM key forgotten here; the server wasn't told") }
+        return outcome
+    }
+
+    /// Forgets a key WSL CRM no longer accepts, so the person can connect again.
+    func forget() throws {
         try store.delete()
         connection = nil
     }

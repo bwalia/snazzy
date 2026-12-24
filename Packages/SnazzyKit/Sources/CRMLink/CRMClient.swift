@@ -256,6 +256,18 @@ public struct CRMClient: Sendable {
                              expiresAt: value.expiresAt, connectedAt: now)
     }
 
+    /// Stops this Mac's key in WSL CRM (it also leaves the person's Connected apps).
+    public func disconnect() async throws {
+        struct Done: Decodable { var disconnected: Bool? }
+        let _: Done = try await Self.call(disconnectRequest(), session: session, context: .disconnect)
+    }
+
+    func disconnectRequest() -> URLRequest {
+        var r = authorised(URLRequest(url: connection.server.appendingPathComponent("api/v2/me/app-link")))
+        r.httpMethod = "DELETE"
+        return r
+    }
+
     static func redeemRequest(_ link: CRMConnectLink, deviceName: String) throws -> URLRequest {
         let name = String(deviceName.filter { !$0.isNewline }.prefix(60))
         return try jsonRequest(link.server.appendingPathComponent("api/v2/public/app-links/redeem"), method: "POST",
@@ -355,6 +367,7 @@ public struct CRMClient: Sendable {
         case redeem(server: URL)
         case meetings
         case notes
+        case disconnect
     }
 
     static func call<T: Decodable>(_ r: URLRequest, session: URLSession, context: Context) async throws -> T {

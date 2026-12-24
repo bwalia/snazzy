@@ -7,6 +7,7 @@ import SwiftUI
 struct WSLCRMSettings: View {
     @Environment(AppModel.self) private var model
     @State private var confirmDisconnect = false
+    @State private var disconnecting = false
     @State private var problem: String?
 
     var body: some View {
@@ -21,16 +22,19 @@ struct WSLCRMSettings: View {
                         LabeledContent("Works until", value: until.formatted(date: .long, time: .omitted))
                     }
                     HStack {
+                        if disconnecting { ProgressView().controlSize(.small); Text("Disconnecting…").foregroundStyle(.secondary) }
                         Spacer()
-                        Button("Disconnect…", role: .destructive) { confirmDisconnect = true }
+                        Button("Disconnect…", role: .destructive) { confirmDisconnect = true }.disabled(disconnecting)
                     }
-                    if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
                 } header: {
                     Text("Connected to WSL CRM")
                 } footer: {
-                    Text("Snazzy Pro can only list your meetings and add notes to them. Disconnect forgets the key on this Mac; to stop it everywhere at once, remove “Snazzy Pro” in WSL CRM: Settings → Connected apps.")
+                    Text("Snazzy Pro can only list your meetings and add notes to them. Disconnect stops its key in WSL CRM and forgets it on this Mac.")
                         .font(.caption).foregroundStyle(.secondary)
                 }
+            }
+            if let problem {
+                Section { Text(problem).font(.callout).foregroundStyle(.orange) }
             }
             if crm.connection == nil || crm.pendingLink != nil || crm.linkProblem != nil {
                 CRMConnectSection()
@@ -45,7 +49,16 @@ struct WSLCRMSettings: View {
         .formStyle(.grouped)
         .confirmationDialog("Disconnect from WSL CRM?", isPresented: $confirmDisconnect) {
             Button("Disconnect", role: .destructive) {
-                do { try crm.disconnect() } catch { problem = "Couldn't remove the key from the Keychain. Try again." }
+                problem = nil
+                disconnecting = true
+                Task { @MainActor in
+                    defer { disconnecting = false }
+                    do {
+                        if case .forgottenHereOnly(let words) = try await crm.disconnect() { problem = words }
+                    } catch {
+                        problem = "Couldn't remove the key from the Keychain. Try again."
+                    }
+                }
             }
         } message: {
             Text("To connect again, make a new code in WSL CRM: Settings → Connected apps.")
@@ -214,16 +227,16 @@ struct CRMSendSheet: View {
             TextEditor(text: $summary)
                 .font(.body).frame(minHeight: 140)
                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(.quaternary))
-            Text("\(summary.utf8.count.formatted()) / \(MeetingNotes.summaryLimit.formatted())")
+            Text("\(MeetingNotes.length(summary).formatted()) / \(MeetingNotes.summaryLimit.formatted())")
                 .font(.caption).monospacedDigit()
-                .foregroundStyle(summary.utf8.count > MeetingNotes.summaryLimit ? .red : .secondary)
+                .foregroundStyle(MeetingNotes.length(summary) > MeetingNotes.summaryLimit ? .red : .secondary)
         }
         TextField("Next step", text: $nextStep, prompt: Text("One action for the team, like “Send the quote”"))
         Toggle(transcriptLabel, isOn: $includeTranscript).disabled(source.transcript.isEmpty)
         if let problem {
             HStack {
                 Text(problem).font(.callout).foregroundStyle(.red)
-                if signedOut { Button("Connect Again") { try? crm.disconnect() } }
+                if signedOut { Button("Connect Again") { try? crm.forget() } }
             }
         }
         HStack {
@@ -247,12 +260,12 @@ struct CRMSendSheet: View {
 
     private var canSend: Bool {
         meetingID != nil && !sending && !drafting && notes.problem == nil
-            && summary.utf8.count <= MeetingNotes.summaryLimit && nextStep.utf8.count <= MeetingNotes.nextStepLimit
+            && MeetingNotes.length(summary) <= MeetingNotes.summaryLimit && MeetingNotes.length(nextStep) <= MeetingNotes.nextStepLimit
     }
 
     private var transcriptLabel: String {
         let words = source.transcript.split(whereSeparator: \.isWhitespace).count
-        let cut = source.transcript.utf8.count > MeetingNotes.transcriptLimit ? ", the first 200,000 characters" : ""
+        let cut = MeetingNotes.length(source.transcript) > MeetingNotes.transcriptLimit ? ", the first 200,000 characters" : ""
         return "Include what was said (\(words.formatted()) words\(cut))"
     }
 

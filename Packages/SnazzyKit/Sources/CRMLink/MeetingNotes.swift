@@ -4,8 +4,8 @@ import Foundation
 /// assistant, checked and edited by the person), with the transcript and the
 /// call's length. Always sent as source "snazzy".
 public struct MeetingNotes: Equatable, Sendable {
-    /// The server's limits. It counts bytes of UTF-8, so the caps here do too
-    /// (a cap in bytes is never more characters than the limit).
+    /// The server's limits, in characters. It counts Unicode scalars ("£" is
+    /// one, an emoji with a skin tone two), as `length` does.
     public static let summaryLimit = 4_000
     public static let nextStepLimit = 500
     public static let transcriptLimit = 200_000
@@ -15,6 +15,9 @@ public struct MeetingNotes: Equatable, Sendable {
     public var transcript: String?
     /// How long the call was, in seconds.
     public var durationSeconds: Int?
+
+    /// A text's length as the server counts it (Unicode scalars).
+    public static func length(_ text: String) -> Int { text.unicodeScalars.count }
 
     public init(summary: String = "", nextStep: String = "", transcript: String? = nil, durationSeconds: Int? = nil) {
         self.summary = summary
@@ -39,28 +42,29 @@ public struct MeetingNotes: Equatable, Sendable {
     /// The request body, with every text within the server's limits.
     public func body() -> [String: Any] {
         var out: [String: Any] = ["source": "snazzy"]
-        let s = Self.cap(summary.trimmingCharacters(in: .whitespacesAndNewlines), bytes: Self.summaryLimit)
+        let s = Self.cap(summary.trimmingCharacters(in: .whitespacesAndNewlines), characters: Self.summaryLimit)
         if !s.isEmpty { out["summary"] = s }
-        let n = Self.cap(Self.oneLine(nextStep), bytes: Self.nextStepLimit)
+        let n = Self.cap(Self.oneLine(nextStep), characters: Self.nextStepLimit)
         if !n.isEmpty { out["next_step"] = n }
         if let t = transcript?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty {
-            out["transcript"] = Self.cap(t, bytes: Self.transcriptLimit)
+            out["transcript"] = Self.cap(t, characters: Self.transcriptLimit)
         }
         if let d = durationSeconds { out["duration_seconds"] = max(0, min(d, 86_400)) }
         return out
     }
 
-    /// The text cut to at most `bytes` bytes of UTF-8, at a word where one is
-    /// near, ending in "…". Unchanged when it already fits.
-    public static func cap(_ text: String, bytes limit: Int) -> String {
-        guard text.utf8.count > limit else { return text }
+    /// The text cut to at most `limit` characters (as the server counts them),
+    /// at a word where one is near, ending in "…". Never splits an emoji.
+    /// Unchanged when it already fits.
+    public static func cap(_ text: String, characters limit: Int) -> String {
+        guard length(text) > limit else { return text }
         let ellipsis = "…"
-        let room = limit - ellipsis.utf8.count
+        let room = limit - length(ellipsis)
         guard room > 0 else { return "" }
         var used = 0
         var end = text.startIndex
         for i in text.indices {
-            let size = String(text[i]).utf8.count
+            let size = text[i].unicodeScalars.count
             if used + size > room { break }
             used += size
             end = text.index(after: i)
@@ -128,7 +132,7 @@ public struct MeetingNotes: Equatable, Sendable {
             next = ""
         }
         let s = summary.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
-        return MeetingNotes(summary: cap(s, bytes: summaryLimit), nextStep: cap(oneLine(next), bytes: nextStepLimit))
+        return MeetingNotes(summary: cap(s, characters: summaryLimit), nextStep: cap(oneLine(next), characters: nextStepLimit))
     }
 
     /// The rest of a line that starts with the label ("**Next step:** Send the quote" → "Send the quote").
@@ -156,7 +160,7 @@ public struct MeetingNotes: Equatable, Sendable {
               let object = try? JSONSerialization.jsonObject(with: Data(text[start...end].utf8)) as? [String: Any],
               let summary = object["summary"] as? String else { return nil }
         let next = (object["next_step"] as? String) ?? (object["nextStep"] as? String) ?? ""
-        return MeetingNotes(summary: cap(summary.trimmingCharacters(in: .whitespacesAndNewlines), bytes: summaryLimit),
-                            nextStep: cap(oneLine(next), bytes: nextStepLimit))
+        return MeetingNotes(summary: cap(summary.trimmingCharacters(in: .whitespacesAndNewlines), characters: summaryLimit),
+                            nextStep: cap(oneLine(next), characters: nextStepLimit))
     }
 }
