@@ -4,26 +4,35 @@ import SwiftUI
 
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    @State private var tab = ""
 
     var body: some View {
-        TabView {
+        TabView(selection: $tab) {
             // Hidden while Snazzy Pro is a free beta (nothing is sold yet).
             if model.purchases.isSelling {
                 ProView(store: model.purchases)
-                    .tabItem { Label("Pro", systemImage: "star") }
+                    .tabItem { Label("Pro", systemImage: "star") }.tag("pro")
             }
             ModelsSettings()
-                .tabItem { Label("Models", systemImage: "cpu") }
+                .tabItem { Label("Models", systemImage: "cpu") }.tag("models")
             ProvidersSettings()
-                .tabItem { Label("Providers", systemImage: "network") }
+                .tabItem { Label("Providers", systemImage: "network") }.tag("providers")
             ChatSettings()
-                .tabItem { Label("Chat & Voice", systemImage: "waveform") }
+                .tabItem { Label("Chat & Voice", systemImage: "waveform") }.tag("chat")
             MCPSettings()
-                .tabItem { Label("MCP", systemImage: "point.3.connected.trianglepath.dotted") }
+                .tabItem { Label("MCP", systemImage: "point.3.connected.trianglepath.dotted") }.tag("mcp")
+            WSLCRMSettings()
+                .tabItem { Label("WSL CRM", systemImage: "person.2.crop.square.stack") }.tag("crm")
             DeveloperSettingsView()
-                .tabItem { Label("Developer", systemImage: "hammer") }
+                .tabItem { Label("Developer", systemImage: "hammer") }.tag("developer")
         }
         .frame(width: 680, height: 560)
+        .onAppear {
+            if model.crm.pendingLink != nil || model.crm.linkProblem != nil { tab = "crm" }
+            if tab.isEmpty { tab = model.purchases.isSelling ? "pro" : "models" }
+        }
+        // A WSL CRM link was opened: show it to confirm.
+        .onChange(of: model.crm.settingsRequest) { _, _ in tab = "crm" }
     }
 }
 

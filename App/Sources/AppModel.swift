@@ -38,6 +38,7 @@ final class AppModel {
     @ObservationIgnored private(set) var deckRepos: DeckRepoController!
     @ObservationIgnored private(set) var interviews: InterviewController!
     @ObservationIgnored private(set) var voiceNotes: VoiceNotesController!
+    @ObservationIgnored private(set) var crm: CRMController!
     /// Set by the headless self-test so it never writes into the user's session logs.
     var sessionLoggingSuspended = false
     /// Hides the conversation list (tours, screen sharing).
@@ -92,6 +93,7 @@ final class AppModel {
         self.deckRepos = DeckRepoController(app: self)
         self.interviews = InterviewController(app: self)
         self.voiceNotes = VoiceNotesController(app: self)
+        self.crm = CRMController(app: self, secrets: secrets)
         refreshStoredKeys()
         startPathMonitor()
         mcp.start()
