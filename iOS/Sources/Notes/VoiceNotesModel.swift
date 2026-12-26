@@ -20,6 +20,8 @@ final class VoiceNotesModel {
     private(set) var level: Double = 0
     private(set) var pendingMarks: [VoiceNote.Mark] = []
     private(set) var polishing: Set<String> = []
+    /// Recording is on hold: a phone call or another app has the microphone.
+    private(set) var interrupted = false
     var problem: String?
     var query = ""
 
@@ -32,6 +34,10 @@ final class VoiceNotesModel {
     /// Text from recognizer sessions that already ended (a long pause ends one; a new one starts).
     @ObservationIgnored private var finished = ""
     @ObservationIgnored private var generation = 0
+    @ObservationIgnored private var recognizer: SFSpeechRecognizer?
+    @ObservationIgnored private var watchers: [Task<Void, Never>] = []
+    /// The note being recorded. Its words are saved every few seconds, so they survive if iOS closes the app.
+    @ObservationIgnored private var draft: VoiceNote?
 
     static var folder: URL {
         FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appending(path: "Voice Notes", directoryHint: .isDirectory)
@@ -43,7 +49,9 @@ final class VoiceNotesModel {
     }
 
     var isRecording: Bool { phase == .recording }
-    var shown: [VoiceNote] { notes.filter { $0.matches(query) } }
+    var shown: [VoiceNote] { notes.filter { $0.id != draft?.id && $0.matches(query) } }
+    /// Seconds of audio recorded so far (time on hold doesn't count).
+    var recorded: Double { feed?.seconds ?? 0 }
     func note(_ id: String) -> VoiceNote? { notes.first { $0.id == id } }
     func reload() { notes = store.all() }
 
@@ -79,16 +87,19 @@ final class VoiceNotesModel {
                 AVNumberOfChannelsKey: format.channelCount, AVEncoderBitRateKey: 64_000,
             ], commonFormat: format.commonFormat, interleaved: format.isInterleaved)
             let feed = AudioFeed(file: file) { [weak self] level in Task { @MainActor in self?.level = level } }
-            input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in feed.take(buffer) }
+            Self.tap(input, format: format, feed: feed)
             self.engine = engine
             self.file = file
             self.fileURL = url
             self.feed = feed
+            self.recognizer = recognizer
             listen(with: recognizer)
             engine.prepare()
             try engine.start()
             started = Date()
             phase = .recording
+            draft = VoiceNote(device: Self.device, language: Self.language, transcribedBy: "on-device")
+            watch(engine)
             UIApplication.shared.isIdleTimerDisabled = true
         } catch {
             problem = error.localizedDescription
@@ -97,6 +108,78 @@ final class VoiceNotesModel {
     }
 
     @ObservationIgnored private var feed: AudioFeed?
+
+    /// The tap's block runs on the audio thread, so it must not belong to the main actor.
+    nonisolated private static func tap(_ input: AVAudioInputNode, format: AVAudioFormat, feed: AudioFeed) {
+        input.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in feed.take(buffer) }
+    }
+
+    /// Meetings are long: carry on after a phone call or when headphones come and go, and keep the words safe.
+    private func watch(_ engine: AVAudioEngine) {
+        watchers = [
+            Task { [weak self] in
+                for await kind in NotificationCenter.default.notifications(named: AVAudioSession.interruptionNotification)
+                    .map({ $0.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt }) {
+                    if kind == AVAudioSession.InterruptionType.began.rawValue { self?.hold() } else { self?.resume() }
+                }
+            },
+            Task { [weak self] in
+                for await _ in NotificationCenter.default.notifications(named: .AVAudioEngineConfigurationChange, object: engine).map({ _ in true }) {
+                    guard let self, !self.interrupted else { continue }
+                    self.hold()
+                    self.resume()
+                }
+            },
+            Task { [weak self] in
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(10))
+                    guard !Task.isCancelled else { return }
+                    self?.saveDraft()
+                }
+            },
+        ]
+    }
+
+    private func hold() {
+        guard phase == .recording, !interrupted else { return }
+        interrupted = true
+        level = 0
+        generation += 1  // the recognizer's last callbacks no longer count
+        task?.cancel()
+        finished = partial
+        engine?.inputNode.removeTap(onBus: 0)
+        engine?.stop()
+        saveDraft()
+    }
+
+    /// Carries on into the same file. Also called by the Resume button: iOS doesn't always say when a call ends.
+    func resume() {
+        guard phase == .recording, interrupted, let engine, let feed, let recognizer else { return }
+        do {
+            try AVAudioSession.sharedInstance().setActive(true)
+            let format = engine.inputNode.outputFormat(forBus: 0)
+            guard format.sampleRate > 0 else { throw VoiceNoteError("No microphone is available.") }
+            engine.inputNode.removeTap(onBus: 0)
+            Self.tap(engine.inputNode, format: format, feed: feed)
+            engine.prepare()
+            try engine.start()
+            interrupted = false
+            problem = nil
+            listen(with: recognizer)
+        } catch {
+            engine.inputNode.removeTap(onBus: 0)
+            problem = "Recording is on hold: \(error.localizedDescription) Tap Resume to carry on."
+        }
+    }
+
+    private func saveDraft() {
+        guard phase == .recording, var note = draft, !partial.isEmpty else { return }
+        note.transcript = partial
+        note.marks = pendingMarks
+        _ = try? store.save(note)
+    }
+
+    static var language: String { Locale.current.identifier.replacingOccurrences(of: "_", with: "-") }
 
     /// One recognizer session; when it ends by itself (a long pause), keep its text and start another.
     private func listen(with recognizer: SFSpeechRecognizer) {
@@ -116,6 +199,9 @@ final class VoiceNotesModel {
                 if let text { self.partial = Self.joined(self.finished, text) }
                 if ended, self.phase == .recording {
                     self.finished = self.partial
+                    // An error (such as silence) can come back at once: don't spin.
+                    if error != nil { try? await Task.sleep(for: .milliseconds(300)) }
+                    guard self.generation == current, self.phase == .recording else { return }
                     self.listen(with: recognizer)
                 }
             }
@@ -127,24 +213,26 @@ final class VoiceNotesModel {
     }
 
     func mark(_ label: String = "Idea") {
-        guard isRecording, let started else { return }
-        pendingMarks.append(VoiceNote.Mark(at: Date().timeIntervalSince(started), label: label))
+        guard isRecording else { return }
+        pendingMarks.append(VoiceNote.Mark(at: recorded, label: label))
     }
 
     @discardableResult
     func stop() async -> VoiceNote? {
         guard phase == .recording else { return nil }
         phase = .saving
-        let duration = started.map { Date().timeIntervalSince($0) } ?? 0
+        let duration = recorded
         request?.endAudio()
         try? await Task.sleep(for: .milliseconds(600))
         let text = partial.trimmingCharacters(in: .whitespacesAndNewlines)
         let audio = fileURL
         teardown()
-        defer { phase = .idle; started = nil }
-        var note = VoiceNote(duration: duration, transcript: text, marks: pendingMarks, device: Self.device,
-                             language: Locale.current.identifier.replacingOccurrences(of: "_", with: "-"),
-                             transcribedBy: text.isEmpty ? "none" : "on-device")
+        var note = draft ?? VoiceNote(device: Self.device, language: Self.language)
+        defer { phase = .idle; started = nil; draft = nil }
+        note.duration = duration
+        note.transcript = text
+        note.marks = pendingMarks
+        note.transcribedBy = text.isEmpty ? "none" : "on-device"
         pendingMarks = []
         do {
             if let audio, FileManager.default.fileExists(atPath: audio.path) { try store.adoptAudio(audio, into: &note) }
@@ -161,6 +249,10 @@ final class VoiceNotesModel {
 
     private func teardown() {
         generation += 1
+        watchers.forEach { $0.cancel() }
+        watchers = []
+        interrupted = false
+        recognizer = nil
         engine?.inputNode.removeTap(onBus: 0)
         engine?.stop()
         task?.cancel()
@@ -240,6 +332,8 @@ final class AudioFeed: @unchecked Sendable {
     private let onLevel: @Sendable (Double) -> Void
     private var _request: SFSpeechAudioBufferRecognitionRequest?
     private var lastLevel = Date.distantPast
+    private var _seconds = 0.0
+    private var converter: AVAudioConverter?
 
     init(file: AVAudioFile, onLevel: @escaping @Sendable (Double) -> Void) {
         self.file = file
@@ -251,8 +345,30 @@ final class AudioFeed: @unchecked Sendable {
         set { lock.withLock { _request = newValue } }
     }
 
+    /// Audio written so far.
+    var seconds: Double { lock.withLock { _seconds } }
+
+    /// The buffer in the file's format: another microphone (headphones) can have another sample rate.
+    private func fitted(_ buffer: AVAudioPCMBuffer) -> AVAudioPCMBuffer? {
+        let format = file.processingFormat
+        if buffer.format == format { return buffer }
+        if converter?.inputFormat != buffer.format { converter = AVAudioConverter(from: buffer.format, to: format) }
+        let frames = AVAudioFrameCount(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate) + 64
+        guard let converter, let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frames) else { return nil }
+        nonisolated(unsafe) var next: AVAudioPCMBuffer? = buffer
+        var error: NSError?
+        converter.convert(to: out, error: &error) { _, status in
+            status.pointee = next == nil ? .noDataNow : .haveData
+            defer { next = nil }
+            return next
+        }
+        return error == nil && out.frameLength > 0 ? out : nil
+    }
+
     func take(_ buffer: AVAudioPCMBuffer) {
-        try? file.write(from: buffer)
+        if let audio = fitted(buffer), (try? file.write(from: audio)) != nil {
+            lock.withLock { _seconds += Double(audio.frameLength) / audio.format.sampleRate }
+        }
         request?.append(buffer)
         guard Date().timeIntervalSince(lastLevel) > 0.05, let data = buffer.floatChannelData?[0] else { return }
         lastLevel = Date()

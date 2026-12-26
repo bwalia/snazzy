@@ -151,7 +151,16 @@ final class StudioModel {
         items = []
     }
 
-    private func makeProvider() throws -> any ModelProvider {
+    /// Who gets the text when the chosen AI doesn't run on this device; nil when it does.
+    var recipient: String? {
+        switch provider {
+        case .appleOnDevice: nil
+        case .anthropic: "Anthropic"
+        case .ollama: "Ollama at \(ollamaURL)"
+        }
+    }
+
+    func makeProvider() throws -> any ModelProvider {
         switch provider {
         case .anthropic: try AnthropicProvider(apiKey: (try secrets.secret(for: "anthropic")) ?? "")
         case .ollama: try OllamaProvider(baseURL: ollamaURL)

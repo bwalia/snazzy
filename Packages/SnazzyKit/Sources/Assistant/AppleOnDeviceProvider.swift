@@ -206,7 +206,8 @@ enum AppleSession {
             case .unsupportedLanguageOrLocale:
                 return ProviderError.api(type: "on-device", message: "The on-device model doesn't support this language yet.")
             default:
-                return ProviderError.api(type: "on-device", message: e.localizedDescription)
+                Log.provider.error("Apple on-device error: \(String(describing: e), privacy: .public)")
+                return ProviderError.unreachable("The on-device model couldn't answer. Try again, or choose another model.")
             }
         }
         return error

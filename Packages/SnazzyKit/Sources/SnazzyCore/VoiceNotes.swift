@@ -286,3 +286,34 @@ public struct VoiceNoteStore: Sendable {
         try FileManager.default.removeItem(at: dir)
     }
 }
+
+/// Something an AI model wrote from a note, kept next to it in the note's folder
+/// as Markdown. The user can edit it; the note itself is never changed.
+public enum VoiceNoteDocument: String, CaseIterable, Sendable, Identifiable {
+    case summary, prompt
+
+    public var id: String { rawValue }
+    public var fileName: String { "\(rawValue).md" }
+
+    public var title: String {
+        switch self {
+        case .summary: "Meeting Summary"
+        case .prompt: "Technical Prompt"
+        }
+    }
+}
+
+public extension VoiceNoteStore {
+    func document(_ document: VoiceNoteDocument, for id: String) -> String? {
+        guard let dir = try? folder(for: id),
+              let text = try? String(contentsOf: dir.appending(path: document.fileName), encoding: .utf8),
+              !text.isEmpty else { return nil }
+        return text
+    }
+
+    /// Saves the document. Fails if the note has been deleted meanwhile.
+    func save(_ text: String, as document: VoiceNoteDocument, for id: String) throws {
+        guard note(id) != nil else { throw VoiceNoteError("That voice note no longer exists.") }
+        try Data(text.utf8).write(to: try folder(for: id).appending(path: document.fileName), options: .atomic)
+    }
+}

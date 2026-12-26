@@ -52,6 +52,20 @@ import Testing
         #expect(accented.matches("cafe montreal"))
     }
 
+    @Test func documentsLiveInTheNotesFolder() throws {
+        let store = VoiceNoteStore(root: FileManager.default.temporaryDirectory.appending(path: UUID().uuidString))
+        defer { try? FileManager.default.removeItem(at: store.root) }
+        #expect(throws: VoiceNoteError.self) { try store.save("x", as: .summary, for: Self.sample.id) }
+        try store.save(Self.sample)
+        #expect(store.document(.summary, for: Self.sample.id) == nil)
+        try store.save("# Hi", as: .summary, for: Self.sample.id)
+        #expect(store.document(.summary, for: Self.sample.id) == "# Hi")
+        #expect(store.document(.prompt, for: Self.sample.id) == nil)
+        #expect(store.all().count == 1)
+        try store.delete(Self.sample.id)
+        #expect(store.document(.summary, for: Self.sample.id) == nil)
+    }
+
     @Test func tolerantDecoding() throws {
         let note = try VoiceNote.decode(Data(#"{"format":"snazzy-voice-note","id":"abc-1"}"#.utf8))
         #expect(note.transcript.isEmpty && note.segments.isEmpty && note.marks.isEmpty && note.transcribedBy == "none")

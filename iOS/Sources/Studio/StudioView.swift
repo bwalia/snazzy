@@ -236,7 +236,7 @@ private struct PresentMode: View {
     }
 }
 
-private struct StudioSettings: View {
+struct StudioSettings: View {
     @Environment(StudioModel.self) private var studio
     @Environment(\.dismiss) private var dismiss
     @State private var key = ""

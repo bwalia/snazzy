@@ -7,6 +7,7 @@ struct SnazzyRemoteApp: App {
     @State private var model = RemoteModel()
     @State private var studio = StudioModel()
     @State private var voiceNotes = VoiceNotesModel()
+    @State private var noteAI = NoteAI()
     @Environment(\.scenePhase) private var phase
 
     var body: some Scene {
@@ -15,6 +16,7 @@ struct SnazzyRemoteApp: App {
                 .environment(model)
                 .environment(studio)
                 .environment(voiceNotes)
+                .environment(noteAI)
                 .preferredColorScheme(.dark)
                 .tint(Color(red: 0.42, green: 0.36, blue: 1))
                 // A pairing link from the Camera app (snazzypro://pair?...).
