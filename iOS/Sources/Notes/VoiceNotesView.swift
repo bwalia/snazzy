@@ -5,10 +5,20 @@ import SwiftUI
 /// The Notes tab: a big Record button, the words as you say them, and your notes.
 struct VoiceNotesView: View {
     @Environment(VoiceNotesModel.self) private var notes
+    @State private var path = VoiceNotesView.firstPath
+
+    /// Screenshots can start on a note (`-debugNote <id>`).
+    private static var firstPath: [String] {
+        #if DEBUG
+        UserDefaults.standard.string(forKey: "debugNote").map { [$0] } ?? []
+        #else
+        []
+        #endif
+    }
 
     var body: some View {
         @Bindable var bindable = notes
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 ForEach(notes.shown) { n in
                     NavigationLink(value: n.id) {
@@ -31,7 +41,7 @@ struct VoiceNotesView: View {
             .overlay {
                 if notes.notes.isEmpty && !notes.isRecording {
                     ContentUnavailableView("Talk it through", systemImage: "waveform",
-                                           description: Text("Tap Record and talk: a thought, a brainstorm, a meeting. The words appear as you speak, on this device. Tap ★ when you say something worth keeping."))
+                                           description: Text("Tap Record and talk: a thought, a brainstorm, a meeting. The words appear as you speak, on this device. Tap ★ when you hear something worth keeping. Afterwards AI can write a meeting summary and a technical prompt. Ask people before you record them."))
                 }
             }
             .searchable(text: $bindable.query, prompt: "Search notes")
@@ -64,12 +74,16 @@ private struct RecordBar: View {
                     .onChange(of: notes.partial) { _, _ in proxy.scrollTo("end", anchor: .bottom) }
                 }
                 HStack {
-                    if let started = notes.started {
-                        TimelineView(.periodic(from: .now, by: 1)) { _ in
-                            Text(VoiceNote.clock(Date().timeIntervalSince(started))).monospacedDigit()
-                        }
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in
+                        Text(VoiceNote.clock(notes.recorded)).monospacedDigit()
                     }
-                    ProgressView(value: notes.level).tint(.red)
+                    if notes.interrupted {
+                        Label("On hold", systemImage: "pause.circle.fill").foregroundStyle(.orange)
+                        Spacer()
+                        Button("Resume") { notes.resume() }.buttonStyle(.bordered)
+                    } else {
+                        ProgressView(value: notes.level).tint(.red)
+                    }
                     if !notes.pendingMarks.isEmpty { Label("\(notes.pendingMarks.count)", systemImage: "star.fill").foregroundStyle(.yellow) }
                 }
                 .font(.caption)
@@ -134,6 +148,7 @@ private struct NoteDetailView: View {
                     }
                 }
             }
+            NoteDocumentsSection(note: note)
             if !note.marks.isEmpty {
                 Section("Marked") {
                     ForEach(Array(note.marks.enumerated()), id: \.offset) { _, m in

@@ -26,6 +26,10 @@ Each folder holds `note.json` and, if the audio was kept, `audio.<ext>`
   A folder whose name isn't a valid id, or whose `note.json` has another id, is not a note.
 - `audio` must be a plain file name in the folder: no `/`, `\`, leading `.`.
 - Deleting a note deletes its folder.
+- `summary.md` and `prompt.md` (optional, Markdown in UTF-8): the meeting summary and the
+  technical prompt an AI model wrote from the note, as edited by the user. Apps that don't
+  know them leave them alone. Written by the iPhone and iPad app
+  (`Assistant/NoteWriter.swift`, `iOS/Sources/Notes/NoteAI.swift`).
 
 ## `note.json`
 
@@ -66,5 +70,5 @@ Pretty-printed, sorted keys, dates ISO 8601 in UTC with whole seconds (JSON as S
   later than 0.5 s after the mark), then `## Notes` with `**m:ss** paragraph`.
 - Speech becomes text on the device that recorded it (Apple's on-device speech
   recognition), or on a transcription server the user runs themselves (Windows/Linux).
-  Notes go to an AI model only when the user asks (Make a Deck, Summarise), through
+  Notes go to an AI model only when the user asks (Make a Deck, Summarise, Meeting Summary, Technical Prompt), through
   the app's usual consent for cloud models.
