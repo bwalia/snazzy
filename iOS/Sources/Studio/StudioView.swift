@@ -117,13 +117,23 @@ private struct ChatPane: View {
                 if studio.isRunning {
                     Button { studio.stop() } label: { Image(systemName: "stop.circle.fill").font(.title2) }
                 } else {
-                    Button { studio.send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }
+                    Button { studio.send() } label: { Image(systemName: "arrow.up.circle.fill").font(.title2) }.accessibilityLabel("Send")
                         .disabled(studio.draft.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
             .padding(10)
-            Text(studio.provider == .appleOnDevice ? "On-device AI · nothing leaves your iPad" : "\(studio.provider.displayName) · \(studio.model)")
+            Text(studio.provider == .appleOnDevice ? "On-device AI · nothing leaves this device" : "\(studio.provider.displayName) · \(studio.model)")
                 .font(.caption2).foregroundStyle(.secondary).padding(.bottom, 6)
+        }
+        .alert("Send your messages to \(studio.recipient ?? "")?", isPresented: $studio.askingConsent) {
+            Button("Allow") { studio.allowSending() }
+            Button("Not Now", role: .cancel) {}
+        } message: {
+            Text("""
+                To answer, Snazzy Pro sends your messages and the files of the projects the assistant works on. \
+                \(studio.provider == .ollama ? "Whoever runs that computer can see them." : "Anthropic handles them under its own terms and privacy policy, using your API key.") \
+                Voice notes and recordings aren't sent from this chat. You can withdraw this in AI Settings.
+                """)
         }
     }
 
@@ -172,7 +182,7 @@ private struct PreviewPane: View {
                         Button { p.next() } label: { Image(systemName: "chevron.right").frame(width: 44, height: 32) }
                             .buttonStyle(.bordered).disabled(p.currentSlide >= p.slides.count - 1)
                         Spacer()
-                        Button(action: present) { Label("Present", systemImage: "play.rectangle.fill") }
+                        Button(action: present) { Label("Present", systemImage: "play.rectangle.fill").lineLimit(1).fixedSize() }
                             .buttonStyle(.borderedProminent)
                     }
                     .padding(.horizontal)
@@ -253,7 +263,7 @@ struct StudioSettings: View {
                 }
                 switch studio.provider {
                 case .appleOnDevice:
-                    Text("Runs on this iPad (Apple Intelligence on M1 or later). No key, no internet, nothing leaves the device.")
+                    Text("Runs on this device with Apple Intelligence. No key, no internet, nothing leaves the device.")
                         .font(.footnote).foregroundStyle(.secondary)
                 case .anthropic:
                     TextField("Model", text: Binding(get: { studio.model }, set: { studio.models[.anthropic] = $0 }))
@@ -273,6 +283,9 @@ struct StudioSettings: View {
                         .textInputAutocapitalization(.never).autocorrectionDisabled()
                     Text("Ollama running on a Mac or PC on your network, e.g. http://192.168.1.20:11434. Start it with OLLAMA_HOST=0.0.0.0.")
                         .font(.footnote).foregroundStyle(.secondary)
+                }
+                if let recipient = studio.recipient, studio.consents.contains(recipient) {
+                    Button("Stop Sending to \(recipient)", role: .destructive) { studio.withdrawConsent() }
                 }
             }
             .navigationTitle("AI Settings")

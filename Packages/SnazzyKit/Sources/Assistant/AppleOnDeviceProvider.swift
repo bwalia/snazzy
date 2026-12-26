@@ -21,14 +21,14 @@ public struct AppleOnDeviceProvider: ModelProvider {
     /// Why the on-device model can't be used, or nil if it can.
     public static var unavailableReason: String? {
         #if canImport(FoundationModels)
-        guard #available(macOS 26.0, iOS 26.0, *) else { return "Apple Intelligence models need macOS 26 or later." }
+        guard #available(macOS 26.0, iOS 26.0, *) else { return "Apple Intelligence models need \(system) 26 or later." }
         switch SystemLanguageModel.default.availability {
         case .available:
             return nil
         case .unavailable(.deviceNotEligible):
-            return "This Mac can't run Apple Intelligence models."
+            return "This device can't run Apple Intelligence models."
         case .unavailable(.appleIntelligenceNotEnabled):
-            return "Turn on Apple Intelligence in System Settings to use the on-device model."
+            return "Turn on Apple Intelligence in \(settings) to use the on-device model."
         case .unavailable(.modelNotReady):
             return "The on-device model is still downloading. Try again in a few minutes."
         case .unavailable:
@@ -38,6 +38,12 @@ public struct AppleOnDeviceProvider: ModelProvider {
         return "Apple Intelligence models aren't available in this build."
         #endif
     }
+
+    #if os(macOS)
+    private static let system = "macOS", settings = "System Settings"
+    #else
+    private static let system = "iOS or iPadOS", settings = "Settings"
+    #endif
 
     public static var isAvailable: Bool { unavailableReason == nil }
 
