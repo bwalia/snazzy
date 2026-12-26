@@ -28,13 +28,13 @@
 </div></header>
 <main class="doc">
   <h1>Privacy policy</h1>
-  <p class="updated">Last updated 10 October 2026</p>
+  <p class="updated">Last updated 26 December 2026</p>
   <div class="summary">
-    <p><strong>The short version.</strong> The Snazzy Pro <em>app</em> doesn't collect data: no accounts, no analytics and no servers of ours. Your recordings, projects, conversations, settings and session records stay on your Mac. If you choose a cloud AI provider such as Anthropic, what you send the assistant goes directly from your Mac to that provider, with your own API key, and only after you agree. This <em>website</em> (snazzy.pro) uses Google Analytics to understand visits; see below.</p>
+    <p><strong>The short version.</strong> The Snazzy Pro <em>app</em> doesn't collect data: no accounts, no analytics and no servers of ours. Your recordings, projects, conversations, settings and session records stay on your Mac, iPhone or iPad. If you choose a cloud AI provider such as Anthropic, what you send the assistant goes directly from your device to that provider, with your own API key, and only after you agree. This <em>website</em> (snazzy.pro) uses Google Analytics to understand visits; see below.</p>
   </div>
 
   <h2>This website</h2>
-  <p>snazzy.pro uses Google Analytics (gtag.js, measurement ID G-6MRQDWE4SQ) to measure page views and traffic. Google may set cookies or use similar identifiers and process data under <a href="https://policies.google.com/privacy">Google's privacy policy</a>. This applies only to the website, not to the Mac app.</p>
+  <p>snazzy.pro uses Google Analytics (gtag.js, measurement ID G-6MRQDWE4SQ) to measure page views and traffic. Google may set cookies or use similar identifiers and process data under <a href="https://policies.google.com/privacy">Google's privacy policy</a>. This applies only to the website, not to the apps.</p>
 
   <h2>What stays on your Mac</h2>
   <ul>
@@ -44,6 +44,15 @@
     <li>API keys, in the macOS Keychain.</li>
   </ul>
   <p>Voice input is transcribed by Apple's Speech framework, on your Mac where your language supports it.</p>
+
+  <h2>On your iPhone and iPad</h2>
+  <ul>
+    <li><strong>Voice notes and meetings.</strong> The audio, transcript, meeting summary and technical prompt are kept in the app's Voice Notes folder, which you can see in the Files app. Speech is turned into text on the device; no audio is sent to Apple or to us. Please ask people before you record them.</li>
+    <li><strong>Summaries and prompts.</strong> These are written only when you ask. With Apple's on-device model nothing leaves the device. With Anthropic or your own Ollama computer, the app asks each time before it sends the transcript (and the summary, for a technical prompt). The audio is never sent.</li>
+    <li><strong>Studio chat.</strong> Your messages and the files of the projects the assistant works on go to the AI you choose. The app asks before the first message to Anthropic or an Ollama computer, and you can withdraw that in AI Settings.</li>
+    <li><strong>Mac Remote.</strong> Your iPhone or iPad talks straight to your own Mac over your local network, encrypted. The Apple Watch app talks only to your iPhone. The camera is used to scan the pairing code.</li>
+    <li>API keys are in the device's Keychain. Your notes and projects may be included in the device backups you make with iCloud or a computer.</li>
+  </ul>
 
   <h2>Cloud AI providers</h2>
   <p>When you pick a cloud model, Snazzy Pro sends that provider your messages, any files or images you attach, and what the assistant's tools return (for example device names, your settings, and the files of projects it builds). Recordings, camera and screen video are never sent. The provider processes this under its own terms and privacy policy, for example <a href="https://www.anthropic.com/legal/privacy">Anthropic's privacy policy</a>.</p>
@@ -56,7 +65,7 @@
   <p><strong>Decks from GitHub.</strong> When you open Get Decks, Snazzy Pro reads the public deck repos you pick from GitHub (github.com and raw.githubusercontent.com) and downloads the decks you add. Nothing about you or your work is sent; GitHub sees an ordinary request from your internet connection, under <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">its privacy statement</a>. Decks you add can't reach the internet until you allow it.</p>
 
   <h2>Permissions</h2>
-  <p>Snazzy Pro asks for camera, microphone, screen recording, speech recognition and local network access only to provide the features you use. You can change these at any time in System Settings › Privacy &amp; Security.</p>
+  <p>Snazzy Pro asks for camera, microphone, screen recording, speech recognition and local network access only to provide the features you use. You can change these at any time in System Settings (Mac) or Settings (iPhone and iPad) › Privacy &amp; Security.</p>
 
   <h2>Children</h2>
   <p>Snazzy Pro isn't directed at children and doesn't knowingly process children's data.</p>
