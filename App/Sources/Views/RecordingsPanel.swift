@@ -98,6 +98,7 @@ struct DeveloperRowActions: View {
     @Environment(AppModel.self) private var model
     let item: RecordingItem
     @Binding var error: String?
+    @State private var crmSource: CRMNotesSource?
 
     var body: some View {
         let dev = model.developer!
@@ -115,6 +116,19 @@ struct DeveloperRowActions: View {
                 Button("Summary") { NSWorkspace.shared.open(item.sidecar("md")) }
             } else {
                 Button("Summarise") { run { _ = try await dev.summarize(item) } }
+            }
+            if model.crm.isConnected {
+                Button("Send to WSL CRM…") {
+                    run {
+                        let cues = try await dev.captionCues(item)
+                        crmSource = CRMNotesSource(id: item.id, title: item.id, transcript: cues.map(\.text).joined(separator: " "),
+                                                   duration: cues.last?.end ?? 0)
+                    }
+                }
+                .help("Add this recording's text to a meeting in WSL CRM")
+                .sheet(item: $crmSource) { source in
+                    CRMSendSheet(source: source, madeAt: item.date).environment(model)
+                }
             }
         }
         DeveloperShareButton(item: item, error: $error)

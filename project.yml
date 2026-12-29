@@ -60,6 +60,8 @@ targets:
         product: Entitlements
       - package: SnazzyKit
         product: Interview
+      - package: SnazzyKit
+        product: CRMLink
     info:
       path: App/Info.plist
       properties:

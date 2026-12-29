@@ -5,6 +5,7 @@ import SwiftUI
 struct MainView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
     @State private var columns: NavigationSplitViewVisibility = .all
     @State private var splash = !MainView.skipIntro
     @State private var welcome = !Legal.hasAccepted() && !MainView.skipIntro
@@ -59,6 +60,7 @@ struct MainView: View {
         .onChange(of: model.hideConversations) { _, hide in columns = hide ? .detailOnly : .all }
         .onChange(of: model.interviews.windowRequest) { _, _ in openWindow(id: "interviews") }
         .onChange(of: model.voiceNotes.windowRequest) { _, _ in openWindow(id: "voice-notes") }
+        .onChange(of: model.crm.settingsRequest) { _, _ in openSettings() }
         .onChange(of: model.interviews.candidateWindowRequest) { _, _ in openWindow(id: "candidate-interview") }
         .onChange(of: model.interviews.prepWindowRequest) { _, _ in openWindow(id: "interview-prep") }
         .onChange(of: model.interviews.join.windowRequest) { _, _ in openWindow(id: "join-interview") }

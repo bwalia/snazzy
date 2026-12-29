@@ -86,6 +86,9 @@ struct SnazzyProApp: App {
                             if url.host() == "interview" {
                                 model.interviews.join.windowRequest += 1
                                 Task { await model.interviews.join.join(url.absoluteString) }
+                            } else if url.host() == "connect" {
+                                // WSL CRM: shown in Settings › WSL CRM to confirm, never connected by itself.
+                                model.crm.open(url)
                             } else if url.host() == "prep", let link = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                                 .queryItems?.first(where: { $0.name == "url" })?.value.flatMap(URL.init(string:)) {
                                 Task {

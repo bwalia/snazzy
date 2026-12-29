@@ -2,6 +2,7 @@ import Assistant
 import Broadcast
 import Builder
 import CaptureEngine
+import CRMLink
 import Foundation
 import SnazzyCore
 
@@ -164,6 +165,7 @@ enum AssistantTools {
             ) { @Sendable _ in await capture.backgroundsJSON() },
         ] + recordingTools(capture) + builderTools(builder, sharing: app.sharing) + modelTools(app) + settingsTools(app) + liveTools(app.live) + broadcastTools(app.broadcast) + prompterTools(app.prompter) + deckTools(app)
           + DeveloperTools.tools(app.developer, offMac: offMac) + voiceNoteTools(app.voiceNotes, offMac: offMac)
+          + crmTools(app.crm, notes: app.voiceNotes, offMac: offMac)
           + (includeMCP ? app.mcp.registeredTools() : []))
     }
 
@@ -648,6 +650,57 @@ enum AssistantTools {
                 default: break
                 }
                 return await notes.stateJSON()
+            },
+        ]
+    }
+
+    // MARK: WSL CRM
+
+    static func crmTools(_ crm: CRMController, notes: VoiceNotesController, offMac: String?) -> [RegisteredTool] {
+        [
+            RegisteredTool(
+                name: "list_wsl_crm_meetings",
+                description: "List the user's meetings in WSL CRM (their CRM), to add notes to one with send_notes_to_wsl_crm. when: recent (default: 3 days ago to tomorrow), today or upcoming. everyone: include the team's meetings. Returns each meeting's id, title (subject and lead), start time, status and whether Snazzy already sent notes.",
+                inputSchema: object([
+                    "when": ["type": "string", "enum": ["recent", "today", "upcoming"]],
+                    "everyone": ["type": "boolean"],
+                ], required: []),
+                external: "WSL CRM"
+            ) { @Sendable args in
+                let when = CRMClient.When(rawValue: args["when"]?.stringValue ?? "recent") ?? .recent
+                let meetings = try await crm.meetings(when, everyone: args["everyone"]?.boolValue ?? false)
+                let result = await crm.meetingsJSON(meetings)
+                // Lead names are the customer's details: off this Mac only after the user sees them.
+                if let offMac, !meetings.isEmpty {
+                    let ok = await MainActor.run {
+                        CloudReview.confirm(provider: offMac, what: "your WSL CRM meetings", text: result.compactString,
+                                            note: "The assistant needs them to pick the meeting for your notes.")
+                    }
+                    if !ok { return ["status": "The user chose not to share their meetings. Ask them to use Send to WSL CRM in Voice Notes."] }
+                }
+                return result
+            },
+            RegisteredTool(
+                name: "send_notes_to_wsl_crm",
+                description: "Add notes to a meeting in WSL CRM (asks the user first). meeting: an id from list_wsl_crm_meetings. summary: what was discussed and agreed (up to 4,000 characters; only facts from the conversation or note). next_step: one short action for the team. voice_note: a voice note id (or \"latest\") whose full text and length are sent too. Sending again replaces Snazzy's notes on that meeting.",
+                inputSchema: object([
+                    "meeting": ["type": "string", "minLength": 1],
+                    "summary": ["type": "string", "minLength": 1, "maxLength": .number(Double(MeetingNotes.summaryLimit))],
+                    "next_step": ["type": "string", "maxLength": .number(Double(MeetingNotes.nextStepLimit))],
+                    "voice_note": ["type": "string", "minLength": 1],
+                ], required: ["meeting", "summary"]),
+                requiresConfirmation: true
+            ) { @Sendable args in
+                var draft = MeetingNotes(summary: args["summary"]?.stringValue ?? "", nextStep: args["next_step"]?.stringValue ?? "")
+                if let id = args["voice_note"]?.stringValue {
+                    let note = await MainActor.run { id == "latest" ? notes.notes.first : notes.note(id) }
+                    guard let note else { throw CaptureActionError(message: "No voice note “\(id)”. Use list_voice_notes to see them.") }
+                    draft.transcript = note.transcript.isEmpty ? nil : note.transcript
+                    draft.durationSeconds = MeetingNotes.seconds(note.duration)
+                }
+                let meeting = try await crm.send(draft, to: args["meeting"]?.stringValue ?? "")
+                return ["sent": true, "meeting": .string(meeting.label), "status": .string(meeting.status),
+                        "transcript": .bool(draft.transcript != nil)]
             },
         ]
     }

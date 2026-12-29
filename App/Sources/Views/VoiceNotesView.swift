@@ -136,6 +136,7 @@ private struct NoteDetail: View {
     @State private var tags = ""
     @State private var player = NotePlayer()
     @State private var editing = false
+    @State private var crmSource: CRMNotesSource?
 
     var body: some View {
         let notes = model.voiceNotes!
@@ -212,6 +213,12 @@ private struct NoteDetail: View {
                     Button(a.label) { notes.ask(a, about: note.id) }
                 }
                 .disabled(note.transcript.isEmpty)
+                Button {
+                    if text != note.transcript { notes.update(note.id, transcript: text) }
+                    crmSource = CRMNotesSource(notes.note(note.id) ?? note)
+                } label: { Label("Send to WSL CRM…", systemImage: "paperplane") }
+                    .disabled(note.transcript.isEmpty && text.isEmpty)
+                    .help("Add this note to a meeting in WSL CRM: a summary and next step you check first")
                 Spacer()
                 Button { notes.copy(note.id) } label: { Label("Copy", systemImage: "doc.on.doc") }
                     .help("Copy the note as Markdown")
@@ -234,6 +241,9 @@ private struct NoteDetail: View {
         }
         .onChange(of: note.transcript) { _, new in if !editing { text = new } }
         .onDisappear { player.stop() }
+        .sheet(item: $crmSource) { source in
+            CRMSendSheet(source: source, madeAt: note.createdAt).environment(model)
+        }
     }
 }
 
