@@ -30,6 +30,12 @@ final class StudioModel {
         didSet { UserDefaults.standard.set(ollamaURL, forKey: "studio.ollamaURL") }
     }
     private(set) var hasAnthropicKey = false
+    /// Who the user agreed may get their chat messages (App Store guideline 5.1.2).
+    private(set) var consents: [String] {
+        didSet { UserDefaults.standard.set(consents, forKey: "studio.consents") }
+    }
+    /// Waiting for the user to allow sending to `recipient`; the message stays in `draft`.
+    var askingConsent = false
 
     let preview: StudioPreview
     let workspace: Workspace
@@ -51,6 +57,7 @@ final class StudioModel {
         provider = saved ?? (AppleOnDeviceProvider.isAvailable ? .appleOnDevice : .anthropic)
         let raw = d.dictionary(forKey: "studio.models") as? [String: String] ?? [:]
         models = Self.defaultModels.merging(Dictionary(uniqueKeysWithValues: raw.compactMap { k, v in ProviderKind(rawValue: k).map { ($0, v) } })) { $1 }
+        consents = d.stringArray(forKey: "studio.consents") ?? []
         ollamaURL = d.string(forKey: "studio.ollamaURL") ?? "http://192.168.1.10:11434"
         hasAnthropicKey = ((try? secrets.secret(for: "anthropic")) ?? nil)?.isEmpty == false
         #if DEBUG
@@ -87,6 +94,10 @@ final class StudioModel {
     func send() {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !isRunning else { return }
+        if unavailableReason == nil, let recipient, !consents.contains(recipient) {
+            askingConsent = true
+            return
+        }
         draft = ""
         if let reason = unavailableReason {
             items.append(Item(kind: .note, text: reason + " Without AI you can still make decks in the slide editor (Projects › New Deck), open sample decks and present."))
@@ -159,6 +170,14 @@ final class StudioModel {
         case .ollama: "Ollama at \(ollamaURL)"
         }
     }
+
+    func allowSending() {
+        guard let recipient else { return }
+        if !consents.contains(recipient) { consents.append(recipient) }
+        send()
+    }
+
+    func withdrawConsent() { consents.removeAll { $0 == recipient } }
 
     func makeProvider() throws -> any ModelProvider {
         switch provider {

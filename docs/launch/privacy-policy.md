@@ -1,9 +1,9 @@
 <!-- Published version: site/privacy.html -->
 # Snazzy Pro privacy policy
 
-*Last updated: 9 October 2026*
+*Last updated: 26 December 2026*
 
-Snazzy Pro is a Mac app for planning, building and recording presentations.
+Snazzy Pro is an app for Mac, iPhone, iPad and Apple Watch for planning, building and recording presentations.
 This policy explains what happens to your information.
 
 ## The short version
@@ -11,12 +11,12 @@ This policy explains what happens to your information.
 - The Snazzy Pro **app** doesn't collect data: no accounts, no analytics and
   no servers of ours.
 - Your recordings, projects, conversations, settings and session records stay
-  **on your Mac**.
+  **on your Mac, iPhone or iPad**.
 - If you choose a **cloud AI provider** (such as Anthropic), the content you
-  send to the assistant goes **directly from your Mac to that provider**, using
+  send to the assistant goes **directly from your device to that provider**, using
   your own API key, and only after you agree.
 - This **website** (snazzy.pro) uses Google Analytics for visit metrics (see
-  below). That applies only to the site, not the Mac app.
+  below). That applies only to the site, not the apps.
 
 ## This website
 
@@ -24,7 +24,7 @@ snazzy.pro uses Google Analytics (gtag.js, measurement ID `G-6MRQDWE4SQ`) to
 measure page views and traffic. Google may set cookies or use similar
 identifiers and process data under Google's privacy policy at
 https://policies.google.com/privacy. This applies only to the website, not to
-the Mac app.
+the apps.
 
 ## What stays on your Mac
 
@@ -37,6 +37,25 @@ the Mac app.
 
 Voice input is transcribed by Apple's Speech framework, on your Mac where your
 language supports it.
+
+## On your iPhone and iPad
+
+- **Voice notes and meetings.** The audio, transcript, meeting summary and
+  technical prompt are kept in the app's Voice Notes folder, which you can see
+  in the Files app. Speech is turned into text on the device; no audio is sent
+  to Apple or to us. Please ask people before you record them.
+- **Summaries and prompts.** These are written only when you ask. With Apple's
+  on-device model nothing leaves the device. With Anthropic or your own Ollama
+  computer, the app asks each time before it sends the transcript (and the
+  summary, for a technical prompt). The audio is never sent.
+- **Studio chat.** Your messages and the files of the projects the assistant
+  works on go to the AI you choose. The app asks before the first message to
+  Anthropic or an Ollama computer, and you can withdraw that in AI Settings.
+- **Mac Remote.** Your iPhone or iPad talks straight to your own Mac over your
+  local network, encrypted. The Apple Watch app talks only to your iPhone. The
+  camera is used to scan the pairing code.
+- API keys are in the device's Keychain. Your notes and projects may be included
+  in the device backups you make with iCloud or a computer.
 
 ## Cloud AI providers
 
